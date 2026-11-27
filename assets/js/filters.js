@@ -1,3 +1,10 @@
+export function upcomingThisWeek(events, now = Date.now()) {
+  return events.filter(({ date }) => {
+    const start = Date.parse(date);
+    return start >= now && start <= now + 7 * 86400000;
+  }).sort((a, b) => Date.parse(a.date) - Date.parse(b.date)).slice(0, 3);
+}
+
 export function filterEvents(events, filters, favorites = []) {
   const q = (filters.q || "").toLowerCase().trim();
   const now = Date.now();

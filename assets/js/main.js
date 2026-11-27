@@ -1,5 +1,6 @@
-import { shell, toast, icon } from "./components.js";
-import { getEvent } from "./data.js";
+import { shell, toast, icon, empty, esc } from "./components.js";
+import { setLiveEvents, setLiveEvent } from "./data.js";
+import { apiGet } from "./api.js";
 import { home, initHome } from "./home.js";
 import { discover, initDiscover } from "./events.js";
 import {
@@ -15,15 +16,41 @@ import {
   renderQR,
 } from "./booking.js";
 import { organizer, initOrganizer } from "./organizer.js";
-import { KEYS, list, save, toggleFavorite } from "./storage.js";
+import { KEYS, list, read, save, toggleFavorite } from "./storage.js";
 import { animate } from "./animations.js";
 import { initFormValidation } from "./forms.js";
 const page = document.body.dataset.page;
-const event = getEvent(new URLSearchParams(location.search).get("id"));
+
 shell(page);
 window.CrescentTheme?.init();
+let catalog = null, event, sourceUnavailable = false;
+if (["home", "events", "event", "tickets", "checkout"].includes(page)) {
+  document.getElementById("main").innerHTML = '<p class="container" role="status">Loading event information…</p>';
+  try {
+    if (page === "home" || page === "events") {
+      const data = await apiGet("/api/events");
+      if (!Array.isArray(data.events)) throw new Error("Invalid event list");
+      catalog = data.events;
+      setLiveEvents(catalog);
+    } else {
+      const id = page === "checkout"
+        ? read(KEYS.cart, null)?.eventId
+        : new URLSearchParams(location.search).get("id");
+      if (id) {
+        // This page must not quietly substitute stale browser data for live data.
+        setLiveEvents([]);
+        const data = await apiGet(`/api/events/${encodeURIComponent(id)}`);
+        if (!data.event || !Array.isArray(data.tickets)) throw new Error("Invalid event details");
+        event = data.event;
+        setLiveEvent(event, data.tickets);
+      }
+    }
+  } catch (error) {
+    sourceUnavailable = error.status !== 404 || page === "home" || page === "events";
+  }
+}
 const render = {
-  home,
+  home: () => home(catalog),
   events: discover,
   event: () => eventDetail(event),
   tickets: () => ticketSelection(event),
@@ -33,21 +60,29 @@ const render = {
   organizer,
 };
 try {
-  document.getElementById("main").innerHTML = (render[page] || home)();
-  document
-    .querySelectorAll("#checkout-form, #organizer-form")
-    .forEach(initFormValidation);
-  const init = {
-    home: initHome,
-    events: initDiscover,
-    event: () => initDetail(event),
-    tickets: () => initSelection(event),
-    checkout: initCheckout,
-    "my-tickets": initMyTickets,
-    organizer: initOrganizer,
-  };
-  init[page]?.();
-  renderQR();
+  if (sourceUnavailable && page !== "home") {
+    document.getElementById("main").innerHTML = empty(
+      "Event information is unavailable.",
+      "We couldn’t reach the event service. Try again in a moment.",
+      esc(location.search || "?"), "Try again"
+    );
+  } else {
+    document.getElementById("main").innerHTML = (render[page] || home)();
+    document
+      .querySelectorAll("#checkout-form, #organizer-form")
+      .forEach(initFormValidation);
+    const init = {
+      home: initHome,
+      events: initDiscover,
+      event: () => initDetail(event),
+      tickets: () => initSelection(event),
+      checkout: initCheckout,
+      "my-tickets": initMyTickets,
+      organizer: initOrganizer,
+    };
+    init[page]?.();
+    renderQR();
+  }
 } catch (err) {
   console.error(err);
   document.getElementById("main").innerHTML =

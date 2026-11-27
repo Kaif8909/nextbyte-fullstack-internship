@@ -1,6 +1,8 @@
 import { events, categories, money, shortDate } from "./data.js";
-import { card, heading, icon } from "./components.js";
-export function home() {
+import { card, heading, icon, esc } from "./components.js";
+import { upcomingThisWeek } from "./filters.js";
+export function home(catalog = null) {
+  const week = upcomingThisWeek(catalog ?? []);
   const categoryIcons = [
     "music",
     "ticket",
@@ -23,11 +25,12 @@ export function home() {
 <section class="category-section section-space"><div class="container">${heading("FOLLOW YOUR CURIOSITY", "Find your kind of thing.", "", "")}<div class="category-grid">${categories.map((c, i) => `<a href="events.html?category=${c}" class="category-tile reveal">${icon(categoryIcons[i])}<span>${c}</span>${icon("arrow", "category-arrow")}</a>`).join("")}</div></div></section>
 <section class="container section-space">${heading("ON EVERYONE’S RADAR", "Good energy. Great company.", "events.html?sort=popular", "See what’s trending")}<div class="event-grid grid grid-cols-1 md:grid-cols-3 gap-7">${[events[5], events[6], events[11]].map((e, i) => card(e, i + 1)).join("")}</div></section>
 <section id="collections" class="edit-section"><div class="container"><div class="edit-intro"><div><span class="eyebrow">THE CRESCENT EDIT / VOL. 01</span><h2>Less ordinary.<br>More <em>unforgettable.</em></h2></div><p>A few things we think you’ll love.<br>Thoughtfully picked. Entirely worth it.</p></div><div class="edit-grid"><a href="events.html?category=Music" class="editorial-card reveal"><img loading="lazy" src="assets/images/acoustic.jpg" alt="An acoustic guitar ready for an intimate live set"><div><span class="eyebrow">01 / SOUND GOOD?</span><h3>Small rooms.<br>Big feelings.</h3><span class="text-link">Find your next live session ${icon("arrow")}</span></div></a><a href="events.html?category=Food" class="editorial-card reveal"><img loading="lazy" src="assets/images/rooftop.jpg" alt="A warmly lit restaurant made for long conversations"><div><span class="eyebrow">02 / PULL UP A CHAIR</span><h3>Good food.<br>Better stories.</h3><span class="text-link">Take a seat at the table ${icon("arrow")}</span></div></a></div></div></section>
-<section class="container section-space">${heading("MAKE ROOM IN YOUR CALENDAR", "This week looks good.", "events.html?date=week", "See this week")}<div class="week-list">${events
-    .slice(0, 3)
-    .map(
+<section class="container section-space">${heading("MAKE ROOM IN YOUR CALENDAR", "This week looks good.", "events.html?date=week", "See this week")}<div class="week-list">${catalog === null
+    ? '<p>Upcoming events are temporarily unavailable.</p>'
+    : !week.length ? '<p>No upcoming events this week.</p>'
+    : week.map(
       (e) =>
-        `<a class="week-row reveal" href="event.html?id=${e.id}"><span class="week-date">${shortDate(e.date).replace(" ", "<small>")}</small></span><img src="${e.image}" alt="" loading="lazy"><div><span class="eyebrow">${e.category} / ${e.city}</span><h3>${e.title}</h3><p>${e.venue}</p></div><span class="week-price">From ${money(Math.round(e.price * 0.8))}</span><span class="circle-link">${icon("arrow")}</span></a>`,
+        `<a class="week-row reveal" href="event.html?id=${encodeURIComponent(e.id)}"><span class="week-date">${shortDate(e.date).replace(" ", "<small>")}</small></span><img src="${esc(e.image)}" alt="" loading="lazy"><div><span class="eyebrow">${esc(e.category)} / ${esc(e.city)}</span><h3>${esc(e.title)}</h3><p>${esc(e.venue)}</p></div><span class="week-price">From ${money(Math.round(e.price * 0.8))}</span><span class="circle-link">${icon("arrow")}</span></a>`,
     )
     .join("")}</div></section>
 <section class="container organizer-banner"><div class="banner-art" aria-hidden="true"><span>MAKE<br>ROOM.</span><svg viewBox="0 0 180 180"><path d="M145 12C75-9 10 36 10 94s57 97 119 72C64 170 31 106 63 54c17-28 47-43 82-42Z" fill="currentColor"/></svg></div><div class="banner-copy"><span class="eyebrow">FOR THE ONES WHO BRING PEOPLE TOGETHER</span><h2>You bring the idea.<br>We’ll bring the people.</h2><p>Big nights or small gatherings. Give your event a home on CRESCENT and make something happen.</p><a class="btn btn-dark" href="organizer.html">Host an event ${icon("arrow")}</a></div></section>

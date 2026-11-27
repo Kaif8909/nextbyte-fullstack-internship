@@ -307,7 +307,20 @@ export const events = seed.map((r, i) => {
     ],
   };
 });
+// null means no live catalog was loaded; an empty live list is authoritative.
+let liveEvents = null;
+const liveDetails = new Map();
+
+export function setLiveEvents(catalog) {
+  liveEvents = catalog;
+}
+
+export function setLiveEvent(event, tickets) {
+  liveDetails.set(event.id, { event, tickets });
+}
+
 export function allEvents() {
+  if (liveEvents !== null) return liveEvents;
   return [
     ...events,
     ...list(KEYS.events).filter(
@@ -324,7 +337,7 @@ export function allEvents() {
   ];
 }
 export function getEvent(id) {
-  return allEvents().find((e) => e.id === id);
+  return liveDetails.get(id)?.event ?? allEvents().find((e) => e.id === id);
 }
 export function ticketTypes(e) {
   return [
@@ -357,6 +370,8 @@ export function ticketTypes(e) {
   ];
 }
 export function remaining(e, type) {
+  const detail = liveDetails.get(e.id);
+  if (detail) return detail.tickets.find((ticket) => ticket.id === type.id)?.remaining ?? 0;
   const sold = list(KEYS.bookings)
     .filter((b) => b.eventId === e.id)
     .reduce(

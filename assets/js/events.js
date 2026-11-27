@@ -38,7 +38,7 @@ export function initDiscover() {
     document.getElementById("empty-clear")?.addEventListener("click", clear);
     const url = new URLSearchParams();
     Object.entries(filters).forEach(([k, v]) => {
-      if (v && v !== "date") url.set(k, v === true ? "1" : v);
+      if (v) url.set(k, v === true ? "1" : v);
     });
     history.replaceState(
       null,
